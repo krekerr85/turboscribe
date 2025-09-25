@@ -1,0 +1,111 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: turboscribe_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-turboscribe_db}
+      POSTGRES_USER: ${DATABASE_USERNAME:-turboscribe}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-turboscribe123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - turboscribe_network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: turboscribe_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - turboscribe_network
+
+
+  # Backend NestJS Application
+  backend:
+    build:
+      context: ./backend
+      target: production
+    container_name: turboscribe_backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-3001}:3000"
+    # Доступ к GPU для Whisper транскрипции
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      # Database
+      DATABASE_HOST: postgres
+      DATABASE_PORT: ${DATABASE_PORT:-5432}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-turboscribe}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-turboscribe123}
+      DATABASE_NAME: ${DATABASE_NAME:-turboscribe_db}
+      
+      # Application
+      PORT: 3000
+      NODE_ENV: ${NODE_ENV:-production}
+      
+      # File Upload
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-100MB}
+      UPLOAD_DEST: ${UPLOAD_DEST:-./uploads}
+      AUDIO_UPLOAD_DIR: ${AUDIO_UPLOAD_DIR:-./uploads/audio}
+      TRANSCRIPTION_OUTPUT_DIR: ${TRANSCRIPTION_OUTPUT_DIR:-./uploads/transcriptions}
+      
+      # Whisper
+      WHISPER_MODEL: ${WHISPER_MODEL:-large}
+      WHISPER_LANGUAGE: ${WHISPER_LANGUAGE:-ru}
+      PYTHON_PATH: ${PYTHON_PATH:-/usr/bin/python3}
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/logs:/app/logs
+      - ./backend/scripts:/app/scripts  # Монтируем скрипты для разработки
+      - whisper_cache:/home/appuser/.cache/whisper  # Кеш моделей Whisper
+    # Инициализация прав доступа для кэша
+    command: >
+      sh -c "
+        mkdir -p /home/appuser/.cache/whisper &&
+        chmod -R 755 /home/appuser/.cache &&
+        node dist/src/main
+      "
+    depends_on:
+      - postgres
+    networks:
+      - turboscribe_network
+
+  # Nginx (для раздачи статики и проксирования API)
+  nginx:
+    image: nginx:alpine
+    container_name: turboscribe_nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PORT:-80}:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend/build:/usr/share/nginx/html
+    depends_on:
+      - backend
+    networks:
+      - turboscribe_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  whisper_cache:  # Кеш для моделей Whisper
+
+networks:
+  turboscribe_network:
+    driver: bridge

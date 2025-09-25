@@ -1,0 +1,98 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: turboscribe_postgres_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: turboscribe_db
+      POSTGRES_USER: turboscribe
+      POSTGRES_PASSWORD: turboscribe123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    networks:
+      - turboscribe_dev_network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: turboscribe_redis_dev
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_dev_data:/data
+    networks:
+      - turboscribe_dev_network
+
+
+  # Backend NestJS Development
+  backend:
+    build:
+      context: ./backend
+      target: development
+    container_name: turboscribe_backend_dev
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    # Доступ к GPU для Whisper транскрипции
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      # Database
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: turboscribe
+      DATABASE_PASSWORD: turboscribe123
+      DATABASE_NAME: turboscribe_db
+      
+      # Application
+      PORT: 3000
+      NODE_ENV: development
+      
+      # File Upload
+      MAX_FILE_SIZE: 100MB
+      UPLOAD_DEST: ./uploads
+      AUDIO_UPLOAD_DIR: ./uploads/audio
+      TRANSCRIPTION_OUTPUT_DIR: ./uploads/transcriptions
+      
+      # Whisper
+      WHISPER_MODEL: large
+      WHISPER_LANGUAGE: ru
+      PYTHON_PATH: /usr/bin/python3
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/uploads:/app/uploads
+      - ./backend/logs:/app/logs
+      - whisper_cache:/home/appuser/.cache/whisper  # Кеш моделей Whisper
+    # Инициализация прав доступа для кэша
+    command: >
+      sh -c "
+        mkdir -p /home/appuser/.cache/whisper &&
+        chmod -R 755 /home/appuser/.cache &&
+        npm run start:dev
+      "
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - turboscribe_dev_network
+
+
+volumes:
+  postgres_dev_data:
+  redis_dev_data:
+  whisper_cache:  # Кеш для моделей Whisper
+
+networks:
+  turboscribe_dev_network:
+    driver: bridge

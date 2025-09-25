@@ -1,0 +1,95 @@
+# GitLab CI/CD конфигурация для TurboScribe
+
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+
+# Сборка и тестирование
+build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker info
+  script:
+    - echo "Building Docker images..."
+    - docker-compose -f docker-compose.yml build
+    - echo "Build completed successfully"
+  only:
+    - main
+    - develop
+
+# Тестирование
+test:
+  stage: test
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker info
+  script:
+    - echo "Running tests..."
+    - docker-compose -f docker-compose.dev.yml up -d postgres redis
+    - sleep 10
+    - docker-compose -f docker-compose.dev.yml run --rm backend npm run test
+    - docker-compose -f docker-compose.dev.yml down
+    - echo "Tests completed successfully"
+  only:
+    - main
+    - develop
+
+# Деплой в staging
+deploy_staging:
+  stage: deploy
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker info
+  script:
+    - echo "Deploying to staging..."
+    - docker-compose -f docker-compose.dev.yml up -d
+    - echo "Staging deployment completed"
+  environment:
+    name: staging
+    url: http://staging.turboscribe.com
+  only:
+    - develop
+
+# Деплой в production
+deploy_production:
+  stage: deploy
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker info
+  script:
+    - echo "Deploying to production..."
+    - docker-compose -f docker-compose.yml up -d
+    - echo "Production deployment completed"
+  environment:
+    name: production
+    url: http://turboscribe.com
+  only:
+    - main
+  when: manual
+
+# Очистка старых образов
+cleanup:
+  stage: deploy
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - echo "Cleaning up old Docker images..."
+    - docker system prune -f
+    - docker volume prune -f
+  when: always
+  allow_failure: true
