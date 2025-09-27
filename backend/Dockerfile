@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y \
 # Устанавливаем PyTorch с CUDA поддержкой и OpenAI Whisper
 RUN pip3 install --no-cache-dir \
     torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118 && \
-    pip3 install --no-cache-dir openai-whisper
+    pip3 install --no-cache-dir openai-whisper librosa soundfile
 
 # Проверяем CUDA доступность
 RUN python3 -c "import torch; print(f'CUDA available: {torch.cuda.is_available()}')"

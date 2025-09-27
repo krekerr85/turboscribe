@@ -29,7 +29,7 @@ class WebSocketService {
       return;
     }
 
-    const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://127.0.0.1:3001';
+    const API_BASE_URL = process.env.REACT_APP_WS_URL || window.location.origin;
     this.socket = io(API_BASE_URL, {
       transports: ['websocket'],
     });

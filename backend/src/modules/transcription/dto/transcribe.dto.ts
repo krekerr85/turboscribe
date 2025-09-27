@@ -20,7 +20,7 @@ export class TranscribeDto {
 
   @ApiProperty({
     description: 'Модель Whisper для использования',
-    example: 'large',
+    example: 'turbo',
     enum: ['tiny', 'base', 'small', 'medium', 'large', 'turbo'],
     required: false,
   })

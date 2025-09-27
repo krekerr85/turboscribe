@@ -26,18 +26,18 @@ import { websocketService } from '../services/websocket';
 const HomePage: React.FC = () => {
   const [uploadedFile, setUploadedFile] = useState<AudioFileType | null>(null);
   const [transcriptionDialog, setTranscriptionDialog] = useState(false);
-  const [selectedModel, setSelectedModel] = useState('large');
+  const [selectedModel, setSelectedModel] = useState('turbo');
   const [selectedLanguage, setSelectedLanguage] = useState('ru');
   const [isTranscribing, setIsTranscribing] = useState(false);
   
   // Дополнительные параметры транскрибации
   const [description, setDescription] = useState('');
-  const [initialPrompt, setInitialPrompt] = useState('Это аудиозапись на русском языке. Пожалуйста, транскрибируй текст точно и аккуратно.');
-  const [temperature, setTemperature] = useState(0.0);
-  const [compressionRatioThreshold, setCompressionRatioThreshold] = useState(2.4);
+  const [initialPrompt, setInitialPrompt] = useState('Это аудиозапись на русском языке, с терминами из программирования. Пожалуйста, транскрибируй текст точно и аккуратно.');
+  const [temperature, setTemperature] = useState(0.2);
+  const [compressionRatioThreshold, setCompressionRatioThreshold] = useState(2.6);
   const [logprobThreshold, setLogprobThreshold] = useState(-1.0);
-  const [noSpeechThreshold, setNoSpeechThreshold] = useState(0.6);
-  const [conditionOnPreviousText, setConditionOnPreviousText] = useState(true);
+  const [noSpeechThreshold, setNoSpeechThreshold] = useState(0.4);
+  const [conditionOnPreviousText, setConditionOnPreviousText] = useState(false);
   const [resetUploadTrigger, setResetUploadTrigger] = useState(false);
 
   // Подключаемся к WebSocket при загрузке страницы
@@ -188,7 +188,7 @@ const HomePage: React.FC = () => {
                   step={0.1}
                   marks={[
                     { value: 0, label: '0' },
-                    { value: 0.5, label: '0.5' },
+                    { value: 0.2, label: '0.2' },
                     { value: 1, label: '1' },
                   ]}
                 />
@@ -209,7 +209,7 @@ const HomePage: React.FC = () => {
                   step={0.1}
                   marks={[
                     { value: 1.0, label: '1.0' },
-                    { value: 2.4, label: '2.4' },
+                    { value: 2.6, label: '2.6' },
                     { value: 4.0, label: '4.0' },
                   ]}
                 />
@@ -251,7 +251,7 @@ const HomePage: React.FC = () => {
                   step={0.1}
                   marks={[
                     { value: 0, label: '0' },
-                    { value: 0.6, label: '0.6' },
+                    { value: 0.4, label: '0.4' },
                     { value: 1, label: '1' },
                   ]}
                 />

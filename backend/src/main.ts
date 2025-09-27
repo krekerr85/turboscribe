@@ -8,7 +8,14 @@ async function bootstrap() {
 
   // Enable CORS with UTF-8 support
   app.enableCors({
-    origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+    origin: [
+      'http://localhost:3000', 
+      'http://127.0.0.1:3000',
+      'http://localhost:80',
+      'http://127.0.0.1:80',
+      'http://localhost',
+      'http://127.0.0.1'
+    ],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept-Charset'],

@@ -24,7 +24,7 @@ export class SearchTranscriptionsDto {
 
   @ApiProperty({
     description: 'Фильтр по модели Whisper',
-    example: 'large',
+    example: 'turbo',
     enum: ['tiny', 'base', 'small', 'medium', 'large', 'turbo'],
     required: false,
   })
