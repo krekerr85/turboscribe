@@ -8,7 +8,7 @@ TurboScribe - это веб-приложение для транскрибаци
 
 ## ✨ Основные возможности
 
-- **Высокое качество транскрибации** - использует модель Whisper Large для максимальной точности
+- **Высокое качество транскрибации** - использует модель Whisper (turbo, large, medium, small) для максимальной точности
 - **Поддержка множества форматов** - MP3, WAV, OGG, MP4, AVI, MOV, MKV и другие
 - **Многоязычность** - поддержка русского, английского и автоопределения языка
 - **Простой интерфейс** - минималистичный и интуитивно понятный
@@ -141,7 +141,7 @@ DATABASE_NAME=turboscribe_db
 
 # Whisper настройки
 WHISPER_LANGUAGE=ru
-WHISPER_MODEL=large
+WHISPER_MODEL=turbo  # Доступны: turbo, large, medium, small, base, tiny
 PYTHON_PATH=python3
 
 # Сервер
@@ -179,7 +179,13 @@ curl -X POST http://localhost:3001/transcription/start \
   -d '{
     "audioFileId": "uuid-here",
     "language": "ru",
-    "model": "large"
+    "model": "turbo",
+    "temperature": 0.2,
+    "compressionRatioThreshold": 2.6,
+    "logprobThreshold": -1.0,
+    "noSpeechThreshold": 0.4,
+    "conditionOnPreviousText": false,
+    "initialPrompt": "Это аудиозапись на русском языке"
   }'
 ```
 
@@ -192,8 +198,9 @@ curl http://localhost:3001/transcription/uuid-here
 
 ### Главная страница
 - Простая форма загрузки файлов
-- Выбор модели Whisper (Large, Medium, Small)
+- Выбор модели Whisper (Turbo, Large, Medium, Small, Base, Tiny)
 - Выбор языка (Русский, English, Автоопределение)
+- Расширенные настройки качества транскрибации
 - Кнопка запуска транскрибации
 
 ### Страница транскрибаций
@@ -466,10 +473,14 @@ services:
 ## 🔄 Обновления
 
 ### v1.0.0
-- Базовая функциональность транскрибации
-- Web интерфейс
-- REST API
-- Docker поддержка
+- Базовая функциональность транскрибации с поддержкой GPU (CUDA)
+- Оптимизированный Python скрипт с расширенными настройками
+- Web интерфейс с продвинутой конфигурацией
+- REST API с дополнительными параметрами транскрибации
+- Docker поддержка с оптимизацией для RTX 4070 Ti
+- Поддержка моделей Whisper: turbo, large, medium, small, base, tiny
+- Реальный прогресс транскрибации через WebSocket
+- Фильтрация языков и улучшенная обработка аудио
 
 ---
 
