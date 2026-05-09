@@ -480,17 +480,20 @@ export class TranscriptionService {
       
       console.log('Spawning Python process:', { pythonPath, args });
       
-      const pythonProcess = spawn(pythonPath, args);
+      const pythonProcess = spawn(pythonPath, args, {
+        env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+      });
 
+      let stdoutBuf: Buffer[] = [];
       let stdout = '';
       let stderr = '';
 
-      pythonProcess.stdout.on('data', (data) => {
-        stdout += data.toString();
+      pythonProcess.stdout.on('data', (data: Buffer) => {
+        stdoutBuf.push(data);
       });
 
-      pythonProcess.stderr.on('data', (data) => {
-        const output = data.toString();
+      pythonProcess.stderr.on('data', (data: Buffer) => {
+        const output = data.toString('utf8');
         stderr += output;
         
         // Обрабатываем прогресс
@@ -509,6 +512,7 @@ export class TranscriptionService {
       });
 
       pythonProcess.on('close', (code) => {
+        stdout = Buffer.concat(stdoutBuf).toString('utf8');
         try {
           const result = JSON.parse(stdout);
           

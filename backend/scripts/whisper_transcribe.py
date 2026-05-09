@@ -15,8 +15,9 @@ from pathlib import Path
 # Подавляем предупреждения
 warnings.filterwarnings("ignore")
 
-# Устанавливаем правильные пути для кеша
-os.environ['XDG_CACHE_HOME'] = '/home/appuser/.cache'
+# Устанавливаем правильные пути для кеша (кроссплатформенно)
+_cache_dir = os.path.join(os.path.expanduser('~'), '.cache')
+os.environ['XDG_CACHE_HOME'] = _cache_dir
 
 def check_gpu_support():
     """Проверка доступности CUDA"""
@@ -34,9 +35,8 @@ def check_gpu_support():
             "device_count": torch.cuda.device_count()
         }
     
-    # Принудительно пытаемся использовать GPU даже если не обнаружен
-    print("CUDA не обнаружен, но пытаемся принудительно использовать GPU", file=sys.stderr)
-    return {"available": True, "name": "Unknown GPU", "memory_gb": 12.0, "device_count": 1}
+    print("CUDA не обнаружен, используем CPU", file=sys.stderr)
+    return {"available": False, "name": "CPU", "memory_gb": 0, "device_count": 0}
 
 def transcribe_audio(audio_path: str, model_size: str = "turbo", language: str = "ru", 
                     temperature: float = 0.2, compression_ratio_threshold: float = 2.6,
@@ -58,7 +58,7 @@ def transcribe_audio(audio_path: str, model_size: str = "turbo", language: str =
         device = "cuda" if gpu_info["available"] else "cpu"
         
         # Проверяем права доступа к кешу
-        cache_dir = Path("/home/appuser/.cache/whisper")
+        cache_dir = Path(os.path.join(os.path.expanduser('~'), '.cache', 'whisper'))
         cache_dir.mkdir(parents=True, exist_ok=True)
         
         # Устанавливаем правильные права доступа
@@ -124,7 +124,7 @@ def transcribe_audio(audio_path: str, model_size: str = "turbo", language: str =
         decode_options = {
             "language": language,
             "task": "transcribe",
-            "fp16": gpu_info["available"],  # Используем FP16 для GPU
+            "fp16": torch.cuda.is_available(),  # FP16 только для GPU
             "verbose": False,
             # Параметры для настройки качества (оптимизированы против повторений)
             "temperature": temperature,
